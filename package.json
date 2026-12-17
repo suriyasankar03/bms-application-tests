@@ -1,0 +1,16 @@
+{
+  "name": "bms-germplasm-tests",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "build": "tsc --noEmit",
+    "test": "node scripts/run-tests.cjs",
+    "test:write": "playwright test --config=src/playwright.config.ts --project=write --headed",
+    "auth": "playwright test --config=src/playwright.auth.config.ts --headed"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.1",
+    "@types/node": "26.6.6",
+    "typescript": "5.7.3"
+  }
+}
