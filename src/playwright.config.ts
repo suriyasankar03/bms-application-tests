@@ -2,6 +2,12 @@ import { defineConfig, devices } from '@playwright/test';
 import path from 'node:path';
 import { authFile } from './support/constants/settings';
 
+const browser = process.env.BMS_BROWSER ?? 'chromium';
+if (browser !== 'chromium' && browser !== 'chrome') {
+  throw new Error('BMS_BROWSER must be either chromium or chrome.');
+}
+export const chromiumChannel = browser === 'chrome' ? 'chrome' : undefined;
+
 const proxyServer = process.env.BMS_PROXY_SERVER;
 const proxyUsername = process.env.BMS_PROXY_USERNAME;
 const proxyPassword = process.env.BMS_PROXY_PASSWORD;
@@ -36,7 +42,7 @@ export default defineConfig({
     {
       name: 'chromium',
       testIgnore: ['**/*.setup.ts', '**/*.write.spec.ts'],
-      use: { ...devices['Desktop Chrome'], storageState: authFile }
+      use: { ...devices['Desktop Chrome'], channel: chromiumChannel, storageState: authFile }
     },
     {
       name: 'firefox',
@@ -51,7 +57,7 @@ export default defineConfig({
     {
       name: 'write',
       testMatch: '**/*.write.spec.ts',
-      use: { ...devices['Desktop Chrome'], storageState: authFile }
+      use: { ...devices['Desktop Chrome'], channel: chromiumChannel, storageState: authFile }
     }
   ]
 });

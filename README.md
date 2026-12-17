@@ -13,16 +13,40 @@ account.
 
 ```powershell
 npm ci
-npx playwright install chromium firefox webkit
+npx playwright install chromium
 npm run build
 npm run auth
 ```
+
+For Firefox and WebKit tests, also run `npx playwright install firefox webkit`.
+
+If downloading Playwright's browsers fails behind a proxy (for example, HTTP
+407), you can instead use an existing local installation of Google Chrome.
+After installing Chrome separately and running `npm ci`, skip
+`npx playwright install chromium` and run the following in the same PowerShell
+session:
+
+```powershell
+$env:BMS_BROWSER = "chrome"
+npm run build
+npm run auth
+npm test
+```
+
+`BMS_BROWSER=chrome` also applies to write tests and the Chromium project in the
+Playwright UI. It does not change the Firefox or WebKit projects, which still
+require their Playwright browser downloads. To return to bundled Chromium, run
+`Remove-Item Env:\BMS_BROWSER` and install Chromium as shown above. Chrome is
+selected explicitly; there is no automatic fallback if the selected browser is
+missing.
 
 Set `BMS_LOGIN_URL` if using a different BMS environment. If needed, configure
 the browser proxy with `BMS_PROXY_SERVER`, `BMS_PROXY_USERNAME`,
 `BMS_PROXY_PASSWORD`, and `BMS_PROXY_BYPASS`. The test data defaults are in
 `src/support/constants/test-data.ts`; override them with the corresponding
 `BMS_TEST_*` environment variables when your program data differs.
+These browser proxy settings apply to test traffic, not browser downloads;
+contact your proxy administrator about download authentication if needed.
 
 ## Test commands
 
