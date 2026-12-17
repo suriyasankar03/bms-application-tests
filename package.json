@@ -6,7 +6,11 @@
     "build": "tsc --noEmit",
     "test": "node scripts/run-tests.cjs",
     "test:write": "playwright test --config=src/playwright.config.ts --project=write --headed",
-    "auth": "playwright test --config=src/playwright.auth.config.ts --headed"
+    "auth": "playwright test --config=src/playwright.auth.config.ts --headed",
+    "test:dev": "node scripts/run-environment.cjs dev test",
+    "test:uat": "node scripts/run-environment.cjs uat test",
+    "auth:dev": "node scripts/run-environment.cjs dev auth",
+    "auth:uat": "node scripts/run-environment.cjs uat auth"
   },
   "devDependencies": {
     "@playwright/test": "1.65.1",
