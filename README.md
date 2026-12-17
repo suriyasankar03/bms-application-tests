@@ -8,8 +8,8 @@ Chromium, Firefox, or WebKit.
 
 ## Setup
 
-Prerequisites: Node.js 20+ and access to the BMS environment with an authorized
-account.
+Prerequisites: Node.js 20.6+ and access to the BMS environment with an
+authorized account.
 
 ```powershell
 npm ci
@@ -17,6 +17,23 @@ npx playwright install chromium
 npm run build
 npm run auth
 ```
+
+For environment-specific runs, create local profile files from the examples.
+Set the actual UAT login URL in `.env.uat`; optional test data and proxy
+settings can also be configured separately in each profile:
+
+```powershell
+npm run auth:dev
+npm run auth:uat
+npm run test:dev
+npm run test:uat
+```
+
+Authentication is saved separately in `.auth/dev/state.json` and
+`.auth/uat/state.json`. If you previously signed in before the Dev session was
+moved to its own folder, run `npm run auth:dev` again. Existing `npm run auth`
+and `npm test` commands continue to use the development environment. To pass
+test options to a profile, use for example `npm run test:uat -- --grep "test title"`.
 
 For Firefox and WebKit tests, also run `npx playwright install firefox webkit`.
 

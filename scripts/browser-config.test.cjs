@@ -6,13 +6,18 @@ const ts = require('typescript');
 
 const configPath = path.resolve(__dirname, '../src/playwright.config.ts');
 const authConfigPath = path.resolve(__dirname, '../src/playwright.auth.config.ts');
+const settingsPath = path.resolve(__dirname, '../src/support/constants/settings.ts');
 
-function loadConfigs(browser) {
+function loadConfigs(browser, environment) {
   const originalBrowser = process.env.BMS_BROWSER;
+  const originalEnvironment = process.env.BMS_ENV;
+  const originalLoginUrl = process.env.BMS_LOGIN_URL;
   const originalLoader = require.extensions['.ts'];
   try {
     if (browser === undefined) delete process.env.BMS_BROWSER;
     else process.env.BMS_BROWSER = browser;
+    process.env.BMS_ENV = environment ?? 'dev';
+    process.env.BMS_LOGIN_URL = `https://bms-${process.env.BMS_ENV}.example/login`;
     require.extensions['.ts'] = (module, filename) => {
       const source = fs.readFileSync(filename, 'utf8');
       const compiled = ts.transpileModule(source, {
@@ -22,6 +27,7 @@ function loadConfigs(browser) {
     };
     delete require.cache[configPath];
     delete require.cache[authConfigPath];
+    delete require.cache[settingsPath];
     return {
       config: require(configPath).default,
       auth: require(authConfigPath).default
@@ -29,10 +35,15 @@ function loadConfigs(browser) {
   } finally {
     if (originalBrowser === undefined) delete process.env.BMS_BROWSER;
     else process.env.BMS_BROWSER = originalBrowser;
+    if (originalEnvironment === undefined) delete process.env.BMS_ENV;
+    else process.env.BMS_ENV = originalEnvironment;
+    if (originalLoginUrl === undefined) delete process.env.BMS_LOGIN_URL;
+    else process.env.BMS_LOGIN_URL = originalLoginUrl;
     if (originalLoader === undefined) delete require.extensions['.ts'];
     else require.extensions['.ts'] = originalLoader;
     delete require.cache[configPath];
     delete require.cache[authConfigPath];
+    delete require.cache[settingsPath];
   }
 }
 
@@ -51,4 +62,12 @@ for (const [browser, channel] of [[undefined, undefined], ['chromium', undefined
 
 test('invalid browser selection fails explicitly', () => {
   assert.throws(() => loadConfigs('other'), /BMS_BROWSER must be either chromium or chrome/);
+});
+
+test('development and UAT use separate saved browser sessions', () => {
+  const devAuthFile = loadConfigs(undefined, 'dev').config.projects[0].use.storageState;
+  const uatAuthFile = loadConfigs(undefined, 'uat').config.projects[0].use.storageState;
+  assert.notEqual(devAuthFile, uatAuthFile);
+  assert.match(devAuthFile, /\.auth[\\/]dev[\\/]state\.json$/);
+  assert.match(uatAuthFile, /\.auth[\\/]uat[\\/]state\.json$/);
 });
