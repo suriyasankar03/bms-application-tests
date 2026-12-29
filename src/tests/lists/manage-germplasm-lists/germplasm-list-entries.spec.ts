@@ -1,7 +1,7 @@
 import { expect, test } from '../../../support/authenticated-test';
 import { GermplasmListsPage } from '../../../pages/germplasm-lists-page';
 import { GermplasmListEntriesPage } from '../../../pages/germplasm-list-entries-page';
-import { missingValuePrefix, nonNumericValue, testUnknownGid, testUnknownGid2 } from '../../../support/constants/test-data';
+import { missingValuePrefix, nonNumericValue, unknownGids } from '../../../support/constants/test-data';
 import { containsOnlyValues, distinctNumericValues, exerciseTextMatchModes, prepareGermplasmManager } from '../../../util/test-utils';
 
 test.beforeEach(async ({ page }) => {
@@ -17,17 +17,18 @@ test('Entry GID: multiple known, absent and mixed comma-separated values', async
   const entries = new GermplasmListEntriesPage(lists);
   const originalCount = await lists.entryCount.innerText();
   const known = await distinctNumericValues(entries.gids, 2);
+  const [unknownFirst, unknownSecond] = unknownGids(2, known);
   expect(known, 'Two distinct entry GIDs are required on the first list page.').toHaveLength(2);
   await entries.openFilter('GID');
   await entries.fillGid(`${known[0]},${known[1]}`);
   await entries.apply.click();
   await expect.poll(() => containsOnlyValues(entries.gids, known)).toBe(true);
 
-  await entries.fillGid(`${testUnknownGid},${testUnknownGid2}`);
+  await entries.fillGid(`${unknownFirst},${unknownSecond}`);
   await entries.apply.click();
   await expect(lists.emptyEntries).toBeVisible();
 
-  await entries.fillGid(`${known[0]},${known[1]},${testUnknownGid},${testUnknownGid2}`);
+  await entries.fillGid(`${known[0]},${known[1]},${unknownFirst},${unknownSecond}`);
   await entries.apply.click();
   await expect.poll(() => containsOnlyValues(entries.gids, known)).toBe(true);
   await entries.reset();
@@ -39,6 +40,7 @@ test('Entry GID: match, absent ID, invalid input and reset', async ({ page }) =>
   const entries = new GermplasmListEntriesPage(lists);
   const originalCount = await lists.entryCount.innerText();
   const gid = (await entries.gids.first().innerText()).trim();
+  const unknown = unknownGids(1, [gid])[0];
   expect(gid).toMatch(/^\d+$/);
   await entries.openFilter('GID');
   await entries.fillGid(gid);
@@ -47,7 +49,7 @@ test('Entry GID: match, absent ID, invalid input and reset', async ({ page }) =>
     const values = await entries.gids.allTextContents();
     return values.length > 0 && values.every(value => value.trim() === gid);
   }).toBe(true);
-  await entries.fillGid(testUnknownGid);
+  await entries.fillGid(unknown);
   await entries.apply.click();
   await expect(lists.emptyEntries).toBeVisible();
   await entries.fillGid(`${gid},${nonNumericValue}`);

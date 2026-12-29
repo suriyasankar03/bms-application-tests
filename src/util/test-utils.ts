@@ -40,11 +40,40 @@ export async function exerciseTextMatchModes(
   }
 }
 
-export async function exerciseSearchByOptions(page: Page, filters: Filters) {
+export async function searchByOptionNames(page: Page) {
   const searchBy = page.getByRole('combobox', { name: 'Search by' });
-  const options = (await searchBy.locator('option').allTextContents())
+  return (await searchBy.locator('option').allTextContents())
     .map(option => option.trim())
     .filter(option => option && !/^please choose$/i.test(option));
+}
+
+export async function toggleFilterTable(page: Page) {
+  await page.getByText('Filter table', { exact: true }).click();
+}
+
+export async function removeOptionalFilter(filters: Filters, label: string) {
+  await filters.button(label).locator('.fa-times-circle').click();
+}
+
+export function pageSizeSelect(page: Page) {
+  return page.locator('select').filter({ has: page.locator('option[value="20"]') });
+}
+
+export function selectAllCheckbox(page: Page) {
+  return page.locator('#check-select-all');
+}
+
+export function selectedCount(page: Page) {
+  return page.locator('[jhitranslate="common.selected"] + span');
+}
+
+export async function openActionsMenu(page: Page) {
+  await page.getByRole('button', { name: 'Actions', exact: true }).first().click();
+  return page.locator('.dropdown-menu.show');
+}
+
+export async function exerciseSearchByOptions(page: Page, filters: Filters) {
+  const options = await searchByOptionNames(page);
 
   expect(options.length, 'At least one Search by filter should be available.').toBeGreaterThan(0);
 

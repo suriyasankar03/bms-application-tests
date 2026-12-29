@@ -1,11 +1,10 @@
 import { expect, type Page } from '@playwright/test';
-import { getGermplasmUrl, myStudiesUrl } from '../support/constants/settings';
-import { testCrop, testProgram } from '../support/constants/test-data';
+import { getGermplasmUrl } from '../support/constants/settings';
 import { germplasmManagerSelectors } from '../support/selectors/germplasm-manager/selectors';
 import { addSearchFilter } from '../util/utils';
 import { dismissUpgradeNotification } from '../upgrade-notification';
 import { Filters } from './filters';
-import { LoginPage } from './login-page';
+import { HomePage } from './home-page';
 
 export class GermplasmManagerPage {
   readonly filters: Filters;
@@ -25,13 +24,9 @@ export class GermplasmManagerPage {
         await this.page.goto(url);
       }
     } else {
-      await this.page.goto(myStudiesUrl);
-      await new LoginPage(this.page).waitForSignIn(30_000);
-      await this.page.locator('#cropDropdown input').click();
-      await this.page.getByRole('option', { name: testCrop, exact: true }).first().click();
-      await this.page.locator('#programDropdown input').click();
-      await this.page.getByRole('option', { name: testProgram, exact: true }).first().click();
-      await launch.click();
+      const home = new HomePage(this.page);
+      await home.selectProgram();
+      await home.launch();
     }
     await expect(heading).toBeVisible();
   }

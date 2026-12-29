@@ -3,8 +3,8 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const [environment, action, ...args] = process.argv.slice(2);
-if (!['dev', 'uat'].includes(environment)) {
-  throw new Error('Choose an environment: dev or uat.');
+if (!['dev', 'uat', 'trial'].includes(environment)) {
+  throw new Error('Choose an environment: dev, uat, or trial.');
 }
 if (!['test', 'auth'].includes(action)) {
   throw new Error('Choose a command: test or auth.');

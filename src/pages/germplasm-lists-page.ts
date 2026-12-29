@@ -140,6 +140,8 @@ export class GermplasmListsPage {
 
   async openList(name: string) {
     await this.listRow(name).getByRole('link', { name, exact: true }).click();
+    await this.page.getByRole('tab').filter({ hasText: name }).click();
+    await expect(this.entriesTable).toBeVisible();
   }
 
   async deleteList(name: string) {
@@ -156,7 +158,6 @@ export class GermplasmListsPage {
     await expect(confirmation.getByText('Are you sure that you want to delete this list?')).toBeVisible();
     await confirmation.getByRole('button', { name: /Confirm/ }).click();
     await expect(confirmation).toBeHidden();
-    await this.open();
     await this.filters.exactMatch('List Name', name);
     await expect(this.filters.noRecords).toBeVisible();
   }

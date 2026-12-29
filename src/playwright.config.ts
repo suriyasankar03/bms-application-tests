@@ -28,6 +28,7 @@ export default defineConfig({
   reporter: 'list',
   outputDir: path.resolve(__dirname, '../test-results'),
   use: {
+    headless: false,
     trace: 'retain-on-failure',
     launchOptions: {
       proxy: proxyServer ? {

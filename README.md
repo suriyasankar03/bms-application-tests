@@ -19,21 +19,26 @@ npm run auth
 ```
 
 For environment-specific runs, create local profile files from the examples.
-Set the actual UAT login URL in `.env.uat`; optional test data and proxy
-settings can also be configured separately in each profile:
+Set the actual UAT login URL in `.env.uat`. The Trial profile uses
+`https://trial-as.ibp.services/ibpworkbench/main/app/#/login` by default;
+optional test data and proxy settings can also be configured separately in
+each profile:
 
 ```powershell
 npm run auth:dev
 npm run auth:uat
+npm run auth:trial
 npm run test:dev
 npm run test:uat
+npm run test:trial
 ```
 
 Authentication is saved separately in `.auth/dev/state.json` and
-`.auth/uat/state.json`. If you previously signed in before the Dev session was
-moved to its own folder, run `npm run auth:dev` again. Existing `npm run auth`
-and `npm test` commands continue to use the development environment. To pass
-test options to a profile, use for example `npm run test:uat -- --grep "test title"`.
+`.auth/uat/state.json` and `.auth/trial/state.json`. If you previously signed
+in before the Dev session was moved to its own folder, run `npm run auth:dev`
+again. Existing `npm run auth` and `npm test` commands continue to use the
+development environment. To pass test options to a profile, use for example
+`npm run test:uat -- --grep "test title"`.
 
 For Firefox and WebKit tests, also run `npx playwright install firefox webkit`.
 
@@ -67,6 +72,9 @@ contact your proxy administrator about download authentication if needed.
 
 ## Test commands
 
+All local test executions run in headed mode by default, including direct
+Playwright CLI runs.
+
 | Run | Command |
 |---|---|
 | Chromium, headed (default) | `npm test` |
@@ -76,9 +84,7 @@ contact your proxy administrator about download authentication if needed.
 | Four workers | `npm test -- --workers=4` |
 | Sign in and save a session | `npm run auth` |
 | Open Playwright UI test runner | `npm test --ui` (or `npm test -- --ui`) |
-| Chromium, headless | `npx playwright test --config=src/playwright.config.ts --project=chromium` |
-| Firefox, headless | `npx playwright test --config=src/playwright.config.ts --project=firefox` |
-| WebKit, headless | `npx playwright test --config=src/playwright.config.ts --project=webkit` |
+| Direct Playwright CLI run | `npx playwright test --config=src/playwright.config.ts --project=chromium --headed` |
 
 Run `npm run auth` before running tests; subsequent runs reuse the saved
 session. If it expires, run `npm run auth` again. The UI runner opens an

@@ -5,3 +5,4 @@ test-results/
 dist/
 .env
 .env.*
+.github/skills/bms-application/

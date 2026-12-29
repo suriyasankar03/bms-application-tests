@@ -13,8 +13,8 @@ export class GermplasmActionsPage {
     return this.page.getByText(/Wrong name for Observation sheet or the file has no data/i);
   }
 
-  async downloadTemplate() {
-    const dialog = this.importDialog('Import germplasm');
+  async downloadTemplate(flow: 'Import germplasm' | 'Import germplasm updates') {
+    const dialog = this.importDialog(flow);
     const [download] = await Promise.all([
       this.page.waitForEvent('download'),
       dialog.getByRole('link', { name: 'here', exact: true }).first().click()
