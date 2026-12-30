@@ -11,7 +11,7 @@ test.beforeEach(async ({ page }) => {
 });
 
 for (const field of ['Lot ID', 'GID'] as const) {
-  test(`Inventory ${field}: comma-separated known, absent and mixed values`, async ({ page }) => {
+  test(`TC057: Inventory ${field}: comma-separated known, absent and mixed values`, async ({ page }) => {
     const inventory = new InventoryPage(page);
     const values = field === 'Lot ID' ? inventory.lotIds : inventory.gids;
     const known = await distinctNumericValues(values, 2);
@@ -35,7 +35,7 @@ for (const field of ['Lot ID', 'GID'] as const) {
   });
 }
 
-test('Search by: every optional filter can be opened and reset', async ({ page }) => {
+test('TC058: Search by: every optional filter can be opened and reset', async ({ page }) => {
   test.setTimeout(300_000);
   const inventory = new InventoryPage(page);
   await exerciseSearchByOptions(page, inventory.filters);

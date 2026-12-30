@@ -4,7 +4,7 @@ import { GermplasmManagerPage } from '../../../pages/germplasm-manager-page';
 import { environment } from '../../../support/constants/settings';
 import { expect, test } from '../../../support/authenticated-test';
 
-test('TC021 TC022: create an isolated Program list, add an API-selected entry, and delete it', async ({ page }, testInfo) => {
+test('TC024: create an isolated Program list, add an API-selected entry, and delete it', async ({ page }, testInfo) => {
   test.skip(environment !== 'dev', 'Disposable list writes are restricted to the dev environment.');
   test.setTimeout(180_000);
 
@@ -80,7 +80,7 @@ test('TC021 TC022: create an isolated Program list, add an API-selected entry, a
   }
 });
 
-test.skip('TC023: import new Germplasm and verify disposable record cleanup', async () => {});
-test.skip('TC024: import Germplasm updates and verify a disposable record', async () => {});
-test.skip('TC025: delete a disposable Germplasm record and verify its absence', async () => {});
-test.skip('TC028 TC029: group and ungroup disposable Germplasm records', async () => {});
+test.skip('TC025: import new Germplasm and verify disposable record cleanup', async () => {});
+test.skip('TC026: import Germplasm updates and verify a disposable record', async () => {});
+test.skip('TC027: delete a disposable Germplasm record and verify its absence', async () => {});
+test.skip('TC028: group and ungroup disposable Germplasm records', async () => {});

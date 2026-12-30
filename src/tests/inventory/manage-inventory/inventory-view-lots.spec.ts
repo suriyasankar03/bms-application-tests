@@ -3,8 +3,10 @@ import { InventoryPage } from '../../../pages/inventory-page';
 import { unknownGids } from '../../../support/constants/test-data';
 import {
   distinctNumericValues,
+  deselectAll,
+  exercisePageSizes,
+  lotCheckboxes,
   openActionsMenu,
-  pageSizeSelect,
   prepareGermplasmManager,
   removeOptionalFilter,
   searchByOptionNames,
@@ -36,17 +38,13 @@ test.beforeEach(async ({ page }) => {
   await expect(inventory.lotRows.first()).toBeVisible();
 });
 
-function rowCheckboxes(inventory: InventoryPage) {
-  return inventory.lotRows.locator('[data-test="lotCheckbox"]');
-}
-
-test('TC001: default filters are Status ACTIVE and Lot ID without a value', async ({ page }) => {
+test('TC088: default filters are Status ACTIVE and Lot ID without a value', async ({ page }) => {
   const inventory = new InventoryPage(page);
   await expect(inventory.filters.button('Status')).toContainText('ACTIVE');
   await expect(inventory.filters.button('Lot ID')).toHaveText('Lot ID :: All');
 });
 
-test('TC002: each Status option can be applied and returns a table or an empty result', async ({ page }) => {
+test('TC089: each Status option can be applied and returns a table or an empty result', async ({ page }) => {
   const inventory = new InventoryPage(page);
   await inventory.filters.button('Status').click();
   const options = page.getByRole('radio');
@@ -65,7 +63,7 @@ test('TC002: each Status option can be applied and returns a table or an empty r
   }
 });
 
-test('TC003: Filter table can be collapsed and expanded', async ({ page }) => {
+test('TC090: Filter table can be collapsed and expanded', async ({ page }) => {
   const section = page.locator('#collapseSearchFilter');
   await expect(section).toBeVisible();
   await toggleFilterTable(page);
@@ -74,7 +72,7 @@ test('TC003: Filter table can be collapsed and expanded', async ({ page }) => {
   await expect(section).toBeVisible();
 });
 
-test('TC004: every Search by option can be added and appears as a filter', async ({ page }) => {
+test('TC091: every Search by option can be added and appears as a filter', async ({ page }) => {
   test.setTimeout(300_000);
   const inventory = new InventoryPage(page);
   const options = await searchByOptionNames(page);
@@ -86,7 +84,7 @@ test('TC004: every Search by option can be added and appears as a filter', async
   }
 });
 
-test('TC004 (negative): a nonnumeric Lot ID cannot be applied and an unknown Lot ID returns no records', async ({ page }) => {
+test('TC092: a nonnumeric Lot ID cannot be applied and an unknown Lot ID returns no records', async ({ page }) => {
   const inventory = new InventoryPage(page);
   const known = await distinctNumericValues(inventory.lotIds, 1);
   await inventory.filters.fillCommaSeparated('Lot ID', 'abc');
@@ -99,7 +97,7 @@ test('TC004 (negative): a nonnumeric Lot ID cannot be applied and an unknown Lot
   await expect(inventory.lotRows.first()).toBeVisible();
 });
 
-test('TC005: Reset all filters clears every applied value and restores defaults', async ({ page }) => {
+test('TC093: Reset all filters clears every applied value and restores defaults', async ({ page }) => {
   const inventory = new InventoryPage(page);
   const [lotId] = await distinctNumericValues(inventory.lotIds, 1);
   await inventory.filters.add('GID');
@@ -112,7 +110,7 @@ test('TC005: Reset all filters clears every applied value and restores defaults'
   await expect(inventory.filters.button('GID')).toHaveText('GID :: All');
 });
 
-test('TC006: an added filter can be removed with its cross icon while defaults stay', async ({ page }) => {
+test('TC094: an added filter can be removed with its cross icon while defaults stay', async ({ page }) => {
   const inventory = new InventoryPage(page);
   await inventory.filters.add('GID');
   const optional = inventory.filters.button('GID');
@@ -127,22 +125,12 @@ test('TC006: an added filter can be removed with its cross icon while defaults s
   await expect(inventory.filters.button('Status').locator('.fa-times-circle')).toHaveCount(0);
 });
 
-test('TC007: records per page defaults and changing it changes the rows displayed', async ({ page }) => {
+test('TC095: records per page defaults and changing it changes the rows displayed', async ({ page }) => {
   const inventory = new InventoryPage(page);
-  const pageSize = pageSizeSelect(page);
-  await expect(pageSize).toHaveValue('20');
-  const initialRows = await inventory.lotRows.count();
-  expect(initialRows).toBeLessThanOrEqual(20);
-
-  const sizes = (await pageSize.locator('option').allTextContents()).map(value => Number(value.trim()));
-  for (const size of sizes.filter(value => value > 0 && value !== 20)) {
-    await pageSize.selectOption({ label: String(size) });
-    await expect.poll(() => inventory.lotRows.count()).toBeLessThanOrEqual(size);
-    await expect(inventory.lotRows.first()).toBeVisible();
-  }
+  await exercisePageSizes(page, () => inventory.lotRows);
 });
 
-test('TC008: Select all selects every record and the count matches the total', async ({ page }) => {
+test('TC096: Select all selects every record and the count matches the total', async ({ page }) => {
   const inventory = new InventoryPage(page);
   const total = (await page.locator('[jhitranslate="common.total"] + span, .total-count').first().innerText()
     .catch(() => '')).trim();
@@ -156,9 +144,9 @@ test('TC008: Select all selects every record and the count matches the total', a
   await expect(inventory.lotRows.first()).toBeVisible();
 });
 
-test('TC009: selecting single and multiple records updates the selected count', async ({ page }) => {
+test('TC097: selecting single and multiple records updates the selected count', async ({ page }) => {
   const inventory = new InventoryPage(page);
-  const boxes = rowCheckboxes(inventory);
+  const boxes = lotCheckboxes(inventory);
   expect(await boxes.count(), 'At least two lots are required.').toBeGreaterThan(1);
 
   await boxes.nth(0).check();
@@ -169,20 +157,20 @@ test('TC009: selecting single and multiple records updates the selected count', 
   await expect(selectedCount(page)).toHaveText('1');
 });
 
-test('TC010: Deselect all clears the selection', async ({ page }) => {
+test('TC098: Deselect all clears the selection', async ({ page }) => {
   const inventory = new InventoryPage(page);
-  const boxes = rowCheckboxes(inventory);
+  const boxes = lotCheckboxes(inventory);
   await boxes.nth(0).check();
   await boxes.nth(1).check();
   await expect(selectedCount(page)).toHaveText('2');
 
-  await page.getByText(/Deselect all/i).first().click();
+  await deselectAll(page);
   await expect(selectedCount(page)).toHaveText('0');
   await expect(boxes.nth(0)).not.toBeChecked();
   await expect(boxes.nth(1)).not.toBeChecked();
 });
 
-test('TC011: Actions lists every specified inventory workflow', async ({ page }) => {
+test('TC099: Actions lists every specified inventory workflow', async ({ page }) => {
   const menu = await openActionsMenu(page);
   for (const action of inventoryActions) {
     await expect(menu.getByRole('button', { name: action, exact: true }), action).toBeVisible();

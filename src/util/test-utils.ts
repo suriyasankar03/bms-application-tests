@@ -1,6 +1,7 @@
-import { expect, type Locator, type Page } from '@playwright/test';
+import { expect, type Locator, type Page, type Response } from '@playwright/test';
 import { GermplasmManagerPage } from '../pages/germplasm-manager-page';
 import { Filters, type TextMatchType } from '../pages/filters';
+import type { InventoryPage } from '../pages/inventory-page';
 import { addSearchFilter } from './utils';
 
 export async function prepareGermplasmManager(page: Page) {
@@ -70,6 +71,74 @@ export function selectedCount(page: Page) {
 export async function openActionsMenu(page: Page) {
   await page.getByRole('button', { name: 'Actions', exact: true }).first().click();
   return page.locator('.dropdown-menu.show');
+}
+
+export async function chooseAction(page: Page, action: string) {
+  const menu = await openActionsMenu(page);
+  await menu.getByText(action, { exact: true }).click();
+}
+
+export async function pageSizeOptions(page: Page) {
+  return (await pageSizeSelect(page).locator('option').allTextContents()).map(value => value.trim());
+}
+
+export async function tableHeaders(page: Page) {
+  return (await page.locator('table thead').first().getByRole('columnheader').allTextContents())
+    .map(header => header.trim()).filter(Boolean);
+}
+
+export async function deselectAll(page: Page) {
+  await page.getByText(/Deselect all/i).first().click();
+}
+
+export function lotCheckboxes(inventory: InventoryPage) {
+  return inventory.lotRows.locator('[data-test="lotCheckbox"]');
+}
+
+export async function exercisePageSizes(page: Page, rows: () => Locator) {
+  const pageSize = pageSizeSelect(page);
+  await expect(pageSize).toHaveValue('20');
+  expect(await rows().count()).toBeLessThanOrEqual(20);
+  const sizes = (await pageSizeOptions(page)).map(Number);
+  for (const size of sizes.filter(value => value > 0 && value !== 20)) {
+    await pageSize.selectOption({ label: String(size) });
+    await expect.poll(() => rows().count()).toBeLessThanOrEqual(size);
+    await expect(rows().first()).toBeVisible();
+  }
+}
+
+export type GermplasmSearchResult = {
+  gid: number | string;
+  names: string;
+  germplasmUUID?: string;
+  reference?: string | null;
+  locationName?: string;
+  locationAbbr?: string;
+  methodName?: string;
+  lotCount?: number;
+};
+
+function isGermplasmSearchResult(value: unknown): value is GermplasmSearchResult {
+  return !!value && typeof value === 'object' &&
+    'gid' in value && (typeof value.gid === 'number' || typeof value.gid === 'string') &&
+    'names' in value && typeof value.names === 'string';
+}
+
+export function waitForGermplasmSearch(page: Page, predicate: (url: URL) => boolean = () => true) {
+  return page.waitForResponse(response => {
+    const url = new URL(response.url());
+    return url.pathname.endsWith('/germplasm/search') &&
+      response.request().method() === 'GET' && predicate(url);
+  });
+}
+
+export async function germplasmSearchRecords(response: Response) {
+  expect(response.ok(), `Germplasm search returned HTTP ${response.status()}`).toBe(true);
+  const body: unknown = await response.json();
+  if (!Array.isArray(body) || !body.every(isGermplasmSearchResult)) {
+    throw new Error('Germplasm search did not return records with GID and preferred name.');
+  }
+  return body;
 }
 
 export async function exerciseSearchByOptions(page: Page, filters: Filters) {

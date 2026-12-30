@@ -1,5 +1,5 @@
 import { expect, test } from '../../../support/authenticated-test';
-import { openActionsMenu, prepareGermplasmManager, selectedCount } from '../../../util/test-utils';
+import { chooseAction, prepareGermplasmManager, selectedCount } from '../../../util/test-utils';
 
 const selectOne = 'Please select at least one germplasm.';
 const mergeMinimum = 'At least 2 germplasm are selected to merge germplasm.';
@@ -19,27 +19,22 @@ test.beforeEach(async ({ page }) => {
   await prepareGermplasmManager(page);
 });
 
-async function chooseAction(page: import('@playwright/test').Page, action: string) {
-  const menu = await openActionsMenu(page);
-  await menu.getByText(action, { exact: true }).click();
-}
-
 for (const { tc, action, message } of noSelectionNotifications) {
-  test(`NOTIFY-GERM-${tc}: "${action}" with no germplasm selected shows "${message}"`, async ({ page }) => {
+  test(`TC029: "${action}" with no germplasm selected shows "${message}"`, async ({ page }) => {
     await expect(selectedCount(page).first()).toHaveText(/^\s*0\s*$/);
     await chooseAction(page, action);
     await expect(page.getByText(message, { exact: true })).toBeVisible();
   });
 }
 
-test('NOTIFY-GERM-TC009: Merge germplasm with a single germplasm selected shows the minimum-two notification', async ({ page }) => {
+test('TC030: Merge germplasm with a single germplasm selected shows the minimum-two notification', async ({ page }) => {
   await page.locator('table tbody tr input[type="checkbox"]').first().check({ force: true });
   await expect(selectedCount(page).first()).toHaveText(/^\s*1\s*$/);
   await chooseAction(page, 'Merge germplasm');
   await expect(page.getByText(mergeMinimum, { exact: true })).toBeVisible();
 });
 
-test('NOTIFY-GERM-TC010: Create new list with one germplasm selected opens Save list instead of the notification', async ({ page }) => {
+test('TC031: Create new list with one germplasm selected opens Save list instead of the notification', async ({ page }) => {
   await page.locator('table tbody tr input[type="checkbox"]').first().check({ force: true });
   await chooseAction(page, 'Create new list');
   await expect(page.getByText('Save list', { exact: true }).first()).toBeVisible();

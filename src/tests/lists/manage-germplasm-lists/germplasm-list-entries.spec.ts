@@ -12,7 +12,7 @@ test.beforeEach(async ({ page }) => {
   await lists.openFirstSearchList(2);
 });
 
-test('Entry GID: multiple known, absent and mixed comma-separated values', async ({ page }) => {
+test('TC100: Entry GID: multiple known, absent and mixed comma-separated values', async ({ page }) => {
   const lists = new GermplasmListsPage(page);
   const entries = new GermplasmListEntriesPage(lists);
   const originalCount = await lists.entryCount.innerText();
@@ -35,7 +35,7 @@ test('Entry GID: multiple known, absent and mixed comma-separated values', async
   await expect(lists.entryCount).toHaveText(originalCount);
 });
 
-test('Entry GID: match, absent ID, invalid input and reset', async ({ page }) => {
+test('TC101: Entry GID: match, absent ID, invalid input and reset', async ({ page }) => {
   const lists = new GermplasmListsPage(page);
   const entries = new GermplasmListEntriesPage(lists);
   const originalCount = await lists.entryCount.innerText();
@@ -59,7 +59,7 @@ test('Entry GID: match, absent ID, invalid input and reset', async ({ page }) =>
   await expect(entries.gids.first()).toHaveText(gid);
 });
 
-test('Entry number: matching and unknown text, then reset', async ({ page }) => {
+test('TC102: Entry number: matching and unknown text, then reset', async ({ page }) => {
   const lists = new GermplasmListsPage(page);
   const entries = new GermplasmListEntriesPage(lists);
   const originalCount = await lists.entryCount.innerText();
@@ -80,7 +80,7 @@ test('Entry number: matching and unknown text, then reset', async ({ page }) => 
   await expect(entries.entryNumbers.first()).toHaveText(number);
 });
 
-test('Designation: exact match and unknown text, then reset', async ({ page }) => {
+test('TC103: Designation: exact match and unknown text, then reset', async ({ page }) => {
   const lists = new GermplasmListsPage(page);
   const entries = new GermplasmListEntriesPage(lists);
   const originalCount = await lists.entryCount.innerText();
@@ -101,7 +101,7 @@ test('Designation: exact match and unknown text, then reset', async ({ page }) =
   await expect(entries.designations.first()).toHaveText(designation);
 });
 
-test('Designation: Starts with, Ends with and Contains match known values', async ({ page }) => {
+test('TC104: Designation: Starts with, Ends with and Contains match known values', async ({ page }) => {
   test.setTimeout(180_000);
   const lists = new GermplasmListsPage(page);
   const entries = new GermplasmListEntriesPage(lists);

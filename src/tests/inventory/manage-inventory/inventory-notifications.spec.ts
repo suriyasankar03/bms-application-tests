@@ -1,6 +1,6 @@
 import { expect, test } from '../../../support/authenticated-test';
 import { InventoryPage } from '../../../pages/inventory-page';
-import { openActionsMenu, prepareGermplasmManager } from '../../../util/test-utils';
+import { chooseAction, lotCheckboxes, prepareGermplasmManager } from '../../../util/test-utils';
 
 const selectOne = 'Please select at least one lot.';
 const selectTwo = 'Please select at least two lots.';
@@ -21,28 +21,23 @@ test.beforeEach(async ({ page }) => {
   await expect(inventory.lotRows.first()).toBeVisible();
 });
 
-async function chooseAction(page: import('@playwright/test').Page, action: string) {
-  const menu = await openActionsMenu(page);
-  await menu.getByText(action, { exact: true }).click();
-}
-
 for (const { tc, action, message } of noSelectionNotifications) {
-  test(`NOTIFY-INV-${tc}: "${action}" with no lot selected shows "${message}"`, async ({ page }) => {
+  test(`TC070: "${action}" with no lot selected shows "${message}"`, async ({ page }) => {
     await chooseAction(page, action);
     await expect(page.getByText(message, { exact: true })).toBeVisible();
   });
 }
 
-test('NOTIFY-INV-TC007: Merge lots with a single lot selected shows the minimum-two notification', async ({ page }) => {
+test('TC071: Merge lots with a single lot selected shows the minimum-two notification', async ({ page }) => {
   const inventory = new InventoryPage(page);
-  await inventory.lotRows.locator('[data-test="lotCheckbox"]').first().check({ force: true });
+  await lotCheckboxes(inventory).first().check({ force: true });
   await chooseAction(page, 'Merge lots');
   await expect(page.getByText(selectTwo, { exact: true })).toBeVisible();
 });
 
-test('NOTIFY-INV-TC008: Close lots with one lot selected opens the confirmation instead of the notification', async ({ page }) => {
+test('TC072: Close lots with one lot selected opens the confirmation instead of the notification', async ({ page }) => {
   const inventory = new InventoryPage(page);
-  await inventory.lotRows.locator('[data-test="lotCheckbox"]').first().check({ force: true });
+  await lotCheckboxes(inventory).first().check({ force: true });
   await chooseAction(page, 'Close lots');
   await expect(page.getByText(/Close lots confirmation/)).toBeVisible();
   await expect(page.getByText(selectOne, { exact: true })).toHaveCount(0);

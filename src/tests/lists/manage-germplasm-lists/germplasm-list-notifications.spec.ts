@@ -1,6 +1,6 @@
 import { expect, test } from '../../../support/authenticated-test';
 import { GermplasmListsPage } from '../../../pages/germplasm-lists-page';
-import { openActionsMenu, prepareGermplasmManager } from '../../../util/test-utils';
+import { chooseAction, prepareGermplasmManager } from '../../../util/test-utils';
 
 const selectOneEntry = 'Please select at least one entry.';
 
@@ -20,9 +20,8 @@ test.beforeEach(async ({ page }) => {
 });
 
 for (const { tc, action, message } of noSelectionNotifications) {
-  test(`NOTIFY-LIST-${tc}: "${action}" with no list entry selected shows "${message}"`, async ({ page }) => {
-    const menu = await openActionsMenu(page);
-    await menu.getByText(action, { exact: true }).click();
+  test(`TC105: "${action}" with no list entry selected shows "${message}"`, async ({ page }) => {
+    await chooseAction(page, action);
     await expect(page.getByText(message, { exact: true })).toBeVisible();
   });
 }

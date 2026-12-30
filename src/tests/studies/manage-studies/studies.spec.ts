@@ -11,7 +11,7 @@ test.beforeEach(async ({ page }) => {
   await expect(studies.firstStudyLink).toBeVisible();
 });
 
-test('Study Name: exact known and unknown names, then reset', async ({ page }) => {
+test('TC172: Study Name: exact known and unknown names, then reset', async ({ page }) => {
   const studies = new StudiesPage(page);
   const name = (await studies.firstStudyLink.innerText()).trim();
   expect(name).not.toBe('');
@@ -29,7 +29,7 @@ test('Study Name: exact known and unknown names, then reset', async ({ page }) =
   await expect(studies.studyLink(name)).toBeVisible();
 });
 
-test('With Means Data Only: apply and reset the checkbox filter', async ({ page }) => {
+test('TC173: With Means Data Only: apply and reset the checkbox filter', async ({ page }) => {
   const studies = new StudiesPage(page);
   const name = (await studies.firstStudyLink.innerText()).trim();
   await studies.applyMeansOnly();
@@ -39,7 +39,7 @@ test('With Means Data Only: apply and reset the checkbox filter', async ({ page 
   await expect(studies.studyLink(name)).toBeVisible();
 });
 
-test('Study browser: opening without a selection shows validation and cancel returns', async ({ page }) => {
+test('TC174: Study browser: opening without a selection shows validation and cancel returns', async ({ page }) => {
   const studies = new StudiesPage(page);
   await studies.browse();
   await expect(studies.browseDialog).toBeVisible();
@@ -51,7 +51,7 @@ test('Study browser: opening without a selection shows validation and cancel ret
   await expect(studies.filters.button('Study Name')).toBeVisible();
 });
 
-test('Search by: every optional filter can be opened and reset', async ({ page }) => {
+test('TC175: Search by: every optional filter can be opened and reset', async ({ page }) => {
   test.setTimeout(300_000);
   const studies = new StudiesPage(page);
   await exerciseSearchByOptions(page, studies.filters);

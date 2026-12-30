@@ -1,57 +1,29 @@
 import { readFile } from 'node:fs/promises';
-import { type Page, type Response } from '@playwright/test';
+import { type Page } from '@playwright/test';
 import { GermplasmManagerPage } from '../../../pages/germplasm-manager-page';
 import { GermplasmActionsPage } from '../../../pages/germplasm-actions-page';
 import { expect, test } from '../../../support/authenticated-test';
 import {
+  type GermplasmSearchResult,
   exerciseTextMatchModes,
-  openActionsMenu,
+  germplasmSearchRecords,
+  pageSizeOptions,
   pageSizeSelect,
   prepareGermplasmManager,
   removeOptionalFilter,
   selectAllCheckbox,
-  toggleFilterTable
+  tableHeaders,
+  toggleFilterTable,
+  waitForGermplasmSearch
 } from '../../../util/test-utils';
 import { addSearchFilter } from '../../../util/utils';
 
 test.describe.configure({ mode: 'parallel' });
 test.use({ viewport: { width: 1600, height: 1000 } });
 
-type SearchRecord = {
-  gid: number | string;
-  names: string;
-  germplasmUUID?: string;
-  locationName?: string;
-  methodName?: string;
-  lotCount?: number;
-};
+const initialRecords = new WeakMap<Page, GermplasmSearchResult[]>();
 
-const initialRecords = new WeakMap<Page, SearchRecord[]>();
-
-function isSearchRecord(value: unknown): value is SearchRecord {
-  return !!value && typeof value === 'object' &&
-    'gid' in value && (typeof value.gid === 'number' || typeof value.gid === 'string') &&
-    'names' in value && typeof value.names === 'string';
-}
-
-function waitForSearch(page: Page, predicate: (url: URL) => boolean = () => true) {
-  return page.waitForResponse(response => {
-    const url = new URL(response.url());
-    return url.pathname.endsWith('/germplasm/search') &&
-      response.request().method() === 'GET' && predicate(url);
-  });
-}
-
-async function searchRecords(response: Response) {
-  expect(response.ok(), `Germplasm search returned HTTP ${response.status()}`).toBe(true);
-  const body: unknown = await response.json();
-  if (!Array.isArray(body) || !body.every(isSearchRecord)) {
-    throw new Error('Germplasm search did not return records with GID and preferred name.');
-  }
-  return body;
-}
-
-async function expectTableMatches(page: Page, records: SearchRecord[]) {
+async function expectTableMatches(page: Page, records: GermplasmSearchResult[]) {
   const gids = page.locator('table tbody [data-test^="gidLink-"]');
   await expect(gids).toHaveCount(records.length);
   await expect.poll(async () => (await gids.allTextContents()).map(gid => gid.trim()))
@@ -60,13 +32,13 @@ async function expectTableMatches(page: Page, records: SearchRecord[]) {
 
 test.beforeEach(async ({ page }) => {
   test.setTimeout(120_000);
-  const search = waitForSearch(page).then(response => searchRecords(response));
+  const search = waitForGermplasmSearch(page).then(response => germplasmSearchRecords(response));
   void search.catch(() => {});
   await prepareGermplasmManager(page);
   initialRecords.set(page, await search);
 });
 
-test('TC001 TC008: an empty List Builder disables Actions and can be shown and hidden', async ({ page }) => {
+test('TC032: an empty List Builder disables Actions and can be shown and hidden', async ({ page }) => {
   await page.getByRole('button', { name: /Show list builder/ }).click();
   const builderSelectAll = page.locator('#list-builder-select-all');
   await expect(builderSelectAll).toBeVisible();
@@ -111,7 +83,7 @@ async function prepareBuilder(page: Page) {
   return { builder, builderRows, total, actions, dragSelected, gids };
 }
 
-test('TC002 TC003 TC004 TC005 TC006: build, select, deduplicate and remove transient entries', async ({ page }) => {
+test('TC033: build, select, deduplicate and remove transient entries', async ({ page }) => {
   const { builder, builderRows, total, actions, dragSelected, gids } = await prepareBuilder(page);
   await dragSelected();
   await expect(total).toHaveText('2');
@@ -154,7 +126,7 @@ test('TC002 TC003 TC004 TC005 TC006: build, select, deduplicate and remove trans
   await expect(builderRows.first().locator('td').nth(2)).toHaveText(originalOrder[1]);
 });
 
-test('TC007: reordering selected entries preserves both records at each position', async ({ page }) => {
+test('TC034: reordering selected entries preserves both records at each position', async ({ page }) => {
   const { builder, builderRows, total, actions, dragSelected } = await prepareBuilder(page);
   await dragSelected();
   await expect(total).toHaveText('2');
@@ -190,7 +162,7 @@ test('TC007: reordering selected entries preserves both records at each position
   await expectOrder([originalOrder[1], originalOrder[0]]);
 });
 
-test('TC009 TC011 TC012: default filters remain after collapse and optional-filter removal', async ({ page }) => {
+test('TC035: default filters remain after collapse and optional-filter removal', async ({ page }) => {
   const manager = new GermplasmManagerPage(page);
   const section = page.locator('#collapseSearchFilter');
   await expect(manager.filters.button('Name')).toHaveText('Name :: All');
@@ -209,14 +181,14 @@ test('TC009 TC011 TC012: default filters remain after collapse and optional-filt
   await expect(manager.filters.button('GID')).toHaveText('GID :: All');
 });
 
-test('TC014: Name filters match API names using every supported text mode', async ({ page }) => {
+test('TC036: Name filters match API names using every supported text mode', async ({ page }) => {
   const record = initialRecords.get(page)?.find(item => item.names.length > 1);
   test.skip(!record, 'The current Germplasm API page has no searchable NAMES value.');
   if (!record) return;
   const manager = new GermplasmManagerPage(page);
   await exerciseTextMatchModes(
     async (matchType, value) => {
-      const response = waitForSearch(page);
+      const response = waitForGermplasmSearch(page);
       await manager.filters.button('Name').click();
       await page.getByRole('radio', { name: matchType }).check();
       await page.getByRole('textbox', { name: 'Search Text' }).fill(value);
@@ -228,7 +200,7 @@ test('TC014: Name filters match API names using every supported text mode', asyn
         await expect(warning).toBeVisible();
         await warning.getByRole('button', { name: /Confirm/ }).click();
       }
-      const records = await searchRecords(await response);
+      const records = await germplasmSearchRecords(await response);
       expect(records.map(item => String(item.gid))).toContain(String(record.gid));
     },
     record.names,
@@ -238,7 +210,7 @@ test('TC014: Name filters match API names using every supported text mode', asyn
   await expect(manager.gidLink(String(record.gid))).toBeVisible();
 });
 
-test('TC014: names containing API-observed punctuation can be searched exactly', async ({ page }) => {
+test('TC037: names containing API-observed punctuation can be searched exactly', async ({ page }) => {
   const record = initialRecords.get(page)?.find(item => /[^A-Za-z0-9 ]/.test(item.names));
   test.skip(!record, 'The current Germplasm API page has no NAMES value containing punctuation.');
   if (!record) return;
@@ -248,7 +220,7 @@ test('TC014: names containing API-observed punctuation can be searched exactly',
   await expect(manager.row(String(record.gid))).toContainText(record.names);
 });
 
-test('TC013 TC019: combined API-backed filters survive Browse All and reset', async ({ page }) => {
+test('TC038: combined API-backed filters survive Browse All and reset', async ({ page }) => {
   const record = initialRecords.get(page)?.find(item => typeof item.germplasmUUID === 'string' && item.germplasmUUID);
   if (!record?.germplasmUUID) {
     throw new Error('A Germplasm record with a UUID is required.');
@@ -262,11 +234,11 @@ test('TC013 TC019: combined API-backed filters survive Browse All and reset', as
   await expect(manager.gidLink(String(record.gid))).toBeVisible();
   await expect(manager.totalCount).toHaveText('1');
 
-  const browseSearch = waitForSearch(page, url => url.searchParams.get('isBrowseAllResults') === 'true');
+  const browseSearch = waitForGermplasmSearch(page, url => url.searchParams.get('isBrowseAllResults') === 'true');
   await page.locator('#check-browse-all-results').check();
   const warning = page.getByRole('dialog').filter({ has: page.getByRole('heading', { name: 'Warning' }) });
   await warning.getByRole('button', { name: /Confirm/ }).click();
-  const records = await searchRecords(await browseSearch);
+  const records = await germplasmSearchRecords(await browseSearch);
   expect(records.map(item => String(item.gid))).toEqual([String(record.gid)]);
   await expectTableMatches(page, records);
   await expect(manager.filters.button('GID')).toContainText(String(record.gid));
@@ -278,7 +250,7 @@ test('TC013 TC019: combined API-backed filters survive Browse All and reset', as
   await expect(manager.totalCount).toHaveText(initialTotal);
 });
 
-test('TC015 TC016 TC017: default size, page navigation and page size map to search responses', async ({ page }) => {
+test('TC039: default size, page navigation and page size map to search responses', async ({ page }) => {
   const manager = new GermplasmManagerPage(page);
   const pageSize = pageSizeSelect(page);
   await expect(pageSize).toHaveValue('20');
@@ -291,38 +263,38 @@ test('TC015 TC016 TC017: default size, page navigation and page size map to sear
   expect(total, 'Pagination requires more than one page of Germplasm results.').toBeGreaterThan(20);
   await expect(page.locator('table tbody [data-test^="gidLink-"]')).toHaveCount(20);
 
-  const nextSearch = waitForSearch(page, url => url.searchParams.get('page') === '1');
+  const nextSearch = waitForGermplasmSearch(page, url => url.searchParams.get('page') === '1');
   await page.locator('ngb-pagination').first().getByRole('link', { name: 'Next', exact: true }).click();
-  await expectTableMatches(page, await searchRecords(await nextSearch));
+  await expectTableMatches(page, await germplasmSearchRecords(await nextSearch));
   await expect(page.locator('ngb-pagination').first().locator('[aria-current="page"]')).toHaveText('2');
 
-  const firstSearch = waitForSearch(page, url => url.searchParams.get('page') === '0');
+  const firstSearch = waitForGermplasmSearch(page, url => url.searchParams.get('page') === '0');
   await page.locator('ngb-pagination').first().getByRole('link', { name: '1', exact: true }).click();
-  await expectTableMatches(page, await searchRecords(await firstSearch));
+  await expectTableMatches(page, await germplasmSearchRecords(await firstSearch));
 
   const footer = page.getByRole('navigation').filter({
     has: page.getByRole('link', { name: 'Next', exact: true })
   }).last();
-  const footerNextSearch = waitForSearch(page, url => url.searchParams.get('page') === '1');
+  const footerNextSearch = waitForGermplasmSearch(page, url => url.searchParams.get('page') === '1');
   await footer.getByRole('link', { name: 'Next', exact: true }).click();
-  await expectTableMatches(page, await searchRecords(await footerNextSearch));
-  const footerPreviousSearch = waitForSearch(page, url => url.searchParams.get('page') === '0');
+  await expectTableMatches(page, await germplasmSearchRecords(await footerNextSearch));
+  const footerPreviousSearch = waitForGermplasmSearch(page, url => url.searchParams.get('page') === '0');
   await footer.getByRole('link', { name: 'Previous', exact: true }).click();
-  await expectTableMatches(page, await searchRecords(await footerPreviousSearch));
+  await expectTableMatches(page, await germplasmSearchRecords(await footerPreviousSearch));
 
-  const newSize = (await pageSize.locator('option').allTextContents()).map(value => value.trim())
+  const newSize = (await pageSizeOptions(page))
     .find(value => Number(value) > 20);
   if (!newSize) {
     throw new Error('No larger Germplasm page size is available.');
   }
-  const sizeSearch = waitForSearch(page, url => url.searchParams.get('size') === newSize);
+  const sizeSearch = waitForGermplasmSearch(page, url => url.searchParams.get('size') === newSize);
   await pageSize.selectOption({ label: newSize });
-  const results = await searchRecords(await sizeSearch);
+  const results = await germplasmSearchRecords(await sizeSearch);
   expect(results.length).toBe(Math.min(Number(newSize), total));
   await expectTableMatches(page, results);
 });
 
-test('TC018: select all pages selects the total and remains selected on another page', async ({ page }) => {
+test('TC040: select all pages selects the total and remains selected on another page', async ({ page }) => {
   const manager = new GermplasmManagerPage(page);
   const total = (await manager.totalCount.innerText()).trim();
   expect(Number(total.replace(/,/g, ''))).toBeGreaterThan(20);
@@ -331,15 +303,15 @@ test('TC018: select all pages selects the total and remains selected on another 
   const currentPage = page.locator('table tbody tr').filter({ has: page.locator('[data-test^="gidLink-"]') });
   await expect(currentPage.first().getByRole('checkbox')).toHaveCount(0);
 
-  const nextSearch = waitForSearch(page, url => url.searchParams.get('page') === '1');
+  const nextSearch = waitForGermplasmSearch(page, url => url.searchParams.get('page') === '1');
   await page.locator('ngb-pagination').first().getByRole('link', { name: 'Next', exact: true }).click();
-  await expectTableMatches(page, await searchRecords(await nextSearch));
+  await expectTableMatches(page, await germplasmSearchRecords(await nextSearch));
   await expect(manager.selectedCount).toHaveText(total);
   await expect(selectAllCheckbox(page)).toBeChecked();
   await expect(currentPage.first().getByRole('checkbox')).toHaveCount(0);
 });
 
-test('TC020: Actions exposes all specified Germplasm workflows', async ({ page }) => {
+test('TC041: Actions exposes all specified Germplasm workflows', async ({ page }) => {
   await page.getByRole('button', { name: 'Actions', exact: true }).first().click();
   const menu = page.locator('.dropdown-menu.show');
   for (const action of [
@@ -359,7 +331,7 @@ test('TC020: Actions exposes all specified Germplasm workflows', async ({ page }
   }
 });
 
-test('TC026: merge dialog exposes target and transfer options without merging', async ({ page }) => {
+test('TC042: merge dialog exposes target and transfer options without merging', async ({ page }) => {
   const records = initialRecords.get(page);
   if (!records || records.length < 2 || String(records[0].gid) === String(records[1].gid)) {
     throw new Error('Two distinct Germplasm records are required to inspect the merge dialog.');
@@ -378,7 +350,7 @@ test('TC026: merge dialog exposes target and transfer options without merging', 
   await expect(dialog).toBeHidden();
 });
 
-test('TC030: coding dialog exposes coding levels and naming methods without applying codes', async ({ page }) => {
+test('TC043: coding dialog exposes coding levels and naming methods without applying codes', async ({ page }) => {
   const record = initialRecords.get(page)?.[0];
   if (!record) {
     throw new Error('A Germplasm record is required to inspect the coding dialog.');
@@ -394,7 +366,7 @@ test('TC030: coding dialog exposes coding levels and naming methods without appl
   await expect(dialog).toBeHidden();
 });
 
-test('TC031: inventory lot dialog exposes deposit and transaction controls without saving', async ({ page }) => {
+test('TC044: inventory lot dialog exposes deposit and transaction controls without saving', async ({ page }) => {
   const record = initialRecords.get(page)?.[0];
   if (!record) {
     throw new Error('A Germplasm record is required to inspect the inventory lot dialog.');
@@ -412,7 +384,7 @@ test('TC031: inventory lot dialog exposes deposit and transaction controls witho
   await expect(dialog).toBeHidden();
 });
 
-test('TC021: list metadata and name-length validation are exposed without saving', async ({ page }) => {
+test('TC045: list metadata and name-length validation are exposed without saving', async ({ page }) => {
   const record = initialRecords.get(page)?.[0];
   if (!record) {
     throw new Error('The initial Germplasm search did not return a record.');
@@ -438,7 +410,7 @@ test('TC021: list metadata and name-length validation are exposed without saving
   await expect(save, 'The 51-character boundary is observed as submittable; do not save it.').toBeEnabled();
 });
 
-test('TC023 TC024: Import Germplasm and Import Germplasm Updates open separate flows', async ({ page }) => {
+test('TC046: Import Germplasm and Import Germplasm Updates open separate flows', async ({ page }) => {
   const manager = new GermplasmManagerPage(page);
   const actions = new GermplasmActionsPage(page);
 
@@ -457,7 +429,7 @@ test('TC023 TC024: Import Germplasm and Import Germplasm Updates open separate f
 });
 
 for (const flow of ['Import germplasm', 'Import germplasm updates'] as const) {
-  test(`TC023 TC024: ${flow} provides an Excel template and requires a file`, async ({ page }) => {
+  test(`TC047: ${flow} provides an Excel template and requires a file`, async ({ page }) => {
     const manager = new GermplasmManagerPage(page);
     const actions = new GermplasmActionsPage(page);
     await manager.openAction(flow);
@@ -489,7 +461,7 @@ for (const flow of ['Import germplasm', 'Import germplasm updates'] as const) {
   });
 }
 
-test('TC027: export selected API Germplasm as CSV with the selected GID field', async ({ page }) => {
+test('TC048: export selected API Germplasm as CSV with the selected GID field', async ({ page }) => {
   const record = initialRecords.get(page)?.[0];
   if (!record) {
     throw new Error('The initial Germplasm Search API response had no records to export.');
@@ -513,9 +485,8 @@ test('TC027: export selected API Germplasm as CSV with the selected GID field', 
   expect(rows[0]).toContain(gid);
 });
 
-test('TC032 TC039: column chooser matches visible columns and filters by name', async ({ page }) => {
-  const headers = (await page.locator('table thead').first().getByRole('columnheader').allTextContents())
-    .map(header => header.trim()).filter(Boolean);
+test('TC049: column chooser matches visible columns and filters by name', async ({ page }) => {
+  const headers = await tableHeaders(page);
   await page.locator('#columnMenu').click();
   const menu = page.locator('.column-menu.show');
   for (const header of headers) {
@@ -533,7 +504,7 @@ test('TC032 TC039: column chooser matches visible columns and filters by name', 
     .toEqual([]);
 });
 
-test('TC033: enabling the UUID column displays the API UUID and can be reverted', async ({ page }) => {
+test('TC050: enabling the UUID column displays the API UUID and can be reverted', async ({ page }) => {
   const record = initialRecords.get(page)?.find(item => typeof item.germplasmUUID === 'string' && item.germplasmUUID);
   if (!record?.germplasmUUID) {
     throw new Error('A Germplasm search record with a UUID is required.');
@@ -572,7 +543,7 @@ test('TC033: enabling the UUID column displays the API UUID and can be reverted'
   }
 });
 
-test('TC034 TC035: GID opens details for the selected API record', async ({ page }) => {
+test('TC051: GID opens details for the selected API record', async ({ page }) => {
   const record = initialRecords.get(page)?.[0];
   if (!record) {
     throw new Error('The initial Germplasm search did not return a record.');
@@ -610,7 +581,7 @@ test('TC034 TC035: GID opens details for the selected API record', async ({ page
   await expect(dialog).toContainText(details.preferredName);
 });
 
-test('TC034: Name link opens details for the API-selected record', async ({ page }) => {
+test('TC052: Name link opens details for the API-selected record', async ({ page }) => {
   const record = initialRecords.get(page)?.find(item => typeof item.germplasmUUID === 'string' && item.germplasmUUID);
   if (!record?.germplasmUUID) {
     throw new Error('A Germplasm search record with a UUID is required.');
@@ -634,7 +605,7 @@ test('TC034: Name link opens details for the API-selected record', async ({ page
   await expect(details).toContainText(record.names);
 });
 
-test('TC035: UUID link opens details for the API-selected record', async ({ page }) => {
+test('TC053: UUID link opens details for the API-selected record', async ({ page }) => {
   const record = initialRecords.get(page)?.find(item => typeof item.germplasmUUID === 'string' && item.germplasmUUID);
   if (!record?.germplasmUUID) {
     throw new Error('A Germplasm search record with a UUID is required.');
@@ -678,7 +649,7 @@ test('TC035: UUID link opens details for the API-selected record', async ({ page
   }
 });
 
-test('TC036: Lots opens inventory details for the API-selected Germplasm', async ({ page }) => {
+test('TC054: Lots opens inventory details for the API-selected Germplasm', async ({ page }) => {
   const record = initialRecords.get(page)?.find(item => typeof item.lotCount === 'number' && item.lotCount > 0);
   if (!record) {
     throw new Error('A Germplasm record with at least one inventory lot is required.');
@@ -703,7 +674,7 @@ for (const detail of [
   { id: 'TC037', property: 'locationName', route: 'location', heading: 'Breeding Location' },
   { id: 'TC038', property: 'methodName', route: 'breeding-method', heading: 'Breeding Method' }
 ] as const) {
-  test(`${detail.id}: linked ${detail.heading} details match the API record`, async ({ page }) => {
+  test(`TC055: linked ${detail.heading} details match the API record`, async ({ page }) => {
     const record = initialRecords.get(page)?.find(item => typeof item[detail.property] === 'string' && item[detail.property]);
     const value = record?.[detail.property];
     if (!record || !value) {

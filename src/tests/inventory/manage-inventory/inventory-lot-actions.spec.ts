@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from '../../../support/authenticated-test';
 import { InventoryPage } from '../../../pages/inventory-page';
-import { openActionsMenu, prepareGermplasmManager } from '../../../util/test-utils';
+import { chooseAction, lotCheckboxes, prepareGermplasmManager } from '../../../util/test-utils';
 
 test.beforeEach(async ({ page }) => {
   await prepareGermplasmManager(page);
@@ -11,14 +11,9 @@ test.beforeEach(async ({ page }) => {
 });
 
 async function selectLots(page: Page, count: number) {
-  const boxes = new InventoryPage(page).lotRows.locator('[data-test="lotCheckbox"]');
+  const boxes = lotCheckboxes(new InventoryPage(page));
   expect(await boxes.count(), `${count} lot(s) required.`).toBeGreaterThanOrEqual(count);
   for (let i = 0; i < count; i++) await boxes.nth(i).check({ force: true });
-}
-
-async function chooseAction(page: Page, action: string) {
-  const menu = await openActionsMenu(page);
-  await menu.getByText(action, { exact: true }).click();
 }
 
 const dialog = (page: Page) => page.locator('.modal-dialog, .modal-content').first();
@@ -31,7 +26,7 @@ const importActions = [
 ];
 
 for (const { tc, action } of importActions) {
-  test(`${tc}: ${action} opens the import dialog with a template download and file upload`, async ({ page }) => {
+  test(`TC059: ${action} opens the import dialog with a template download and file upload`, async ({ page }) => {
     await chooseAction(page, action);
     await expect(dialog(page)).toBeVisible();
     await expect(dialog(page).getByText(/template/i).first()).toBeVisible();
@@ -39,7 +34,7 @@ for (const { tc, action } of importActions) {
   });
 }
 
-test('TC015: Create lots dialog exposes the lot fields and the initial deposit option', async ({ page }) => {
+test('TC060: Create lots dialog exposes the lot fields and the initial deposit option', async ({ page }) => {
   await chooseAction(page, 'Create lots');
   const modal = dialog(page);
   await expect(modal).toBeVisible();
@@ -48,7 +43,7 @@ test('TC015: Create lots dialog exposes the lot fields and the initial deposit o
   }
 });
 
-test('TC016: Update lots dialog offers a checkbox per updatable field', async ({ page }) => {
+test('TC061: Update lots dialog offers a checkbox per updatable field', async ({ page }) => {
   await selectLots(page, 1);
   await chooseAction(page, 'Update lots');
   const modal = dialog(page);
@@ -56,27 +51,27 @@ test('TC016: Update lots dialog offers a checkbox per updatable field', async ({
   expect(await modal.locator('input[type="checkbox"]').count()).toBeGreaterThan(0);
 });
 
-test('TC017: Merge lots dialog opens for two selected lots', async ({ page }) => {
+test('TC062: Merge lots dialog opens for two selected lots', async ({ page }) => {
   await selectLots(page, 2);
   await chooseAction(page, 'Merge lots');
   await expect(page.getByText('Please select at least two lots.', { exact: true })).toHaveCount(0);
   await expect(dialog(page)).toBeVisible();
 });
 
-test('TC018: Split lots dialog opens for a selected lot', async ({ page }) => {
+test('TC063: Split lots dialog opens for a selected lot', async ({ page }) => {
   await selectLots(page, 1);
   await chooseAction(page, 'Split lots');
   await expect(page.getByText('Please select at least one lot.', { exact: true })).toHaveCount(0);
   await expect(dialog(page)).toBeVisible();
 });
 
-test('TC019: Close lots asks for confirmation before closing the selected lot', async ({ page }) => {
+test('TC064: Close lots asks for confirmation before closing the selected lot', async ({ page }) => {
   await selectLots(page, 1);
   await chooseAction(page, 'Close lots');
   await expect(page.getByText(/Close lots confirmation/)).toBeVisible();
 });
 
-test('TC020: Export data and labels dialog offers output format, sort and preset options', async ({ page }) => {
+test('TC065: Export data and labels dialog offers output format, sort and preset options', async ({ page }) => {
   await chooseAction(page, 'Export data and labels');
   const modal = dialog(page);
   await expect(modal).toBeVisible();
@@ -84,7 +79,7 @@ test('TC020: Export data and labels dialog offers output format, sort and preset
   await expect(modal.getByText(/preset/i).first()).toBeVisible();
 });
 
-test('TC021: Withdraw inventory dialog asks for amount, notes and confirm transaction', async ({ page }) => {
+test('TC066: Withdraw inventory dialog asks for amount, notes and confirm transaction', async ({ page }) => {
   await selectLots(page, 1);
   await chooseAction(page, 'Withdraw inventory');
   const modal = dialog(page);
@@ -94,7 +89,7 @@ test('TC021: Withdraw inventory dialog asks for amount, notes and confirm transa
   await expect(modal.getByText(/confirm transaction/i).first()).toBeVisible();
 });
 
-test('TC022: Deposit inventory dialog asks for amount, notes and confirm transaction', async ({ page }) => {
+test('TC067: Deposit inventory dialog asks for amount, notes and confirm transaction', async ({ page }) => {
   await selectLots(page, 1);
   await chooseAction(page, 'Deposit inventory');
   const modal = dialog(page);
@@ -104,7 +99,7 @@ test('TC022: Deposit inventory dialog asks for amount, notes and confirm transac
   await expect(modal.getByText(/confirm transaction/i).first()).toBeVisible();
 });
 
-test('TC024: Update balance dialog asks for the new balance and notes', async ({ page }) => {
+test('TC068: Update balance dialog asks for the new balance and notes', async ({ page }) => {
   await selectLots(page, 1);
   await chooseAction(page, 'Update balance');
   const modal = dialog(page);
@@ -113,7 +108,7 @@ test('TC024: Update balance dialog asks for the new balance and notes', async ({
   await expect(modal.getByText(/notes/i).first()).toBeVisible();
 });
 
-test('TC025: Columns menu toggles table column headers', async ({ page }) => {
+test('TC069: Columns menu toggles table column headers', async ({ page }) => {
   await page.getByRole('button', { name: /^Columns?$/ }).first().click();
   const menu = page.locator('.dropdown-menu.show');
   const options = menu.locator('label, [role="menuitemcheckbox"], li').filter({ hasText: /\S/ });

@@ -11,7 +11,7 @@ test.beforeEach(async ({ page }) => {
   await expect(lists.filters.button('List Name')).toBeVisible();
 });
 
-test('List Name: an exact existing name returns its list', async ({ page }) => {
+test('TC147: List Name: an exact existing name returns its list', async ({ page }) => {
   const lists = new GermplasmListsPage(page);
   await expect(lists.firstListLink).toBeVisible();
   const name = (await lists.firstListLink.innerText()).trim();
@@ -21,7 +21,7 @@ test('List Name: an exact existing name returns its list', async ({ page }) => {
   await expect(lists.filters.button('List Name')).toContainText(name);
 });
 
-test('List Name: an unknown exact name returns no records and reset recovers', async ({ page }) => {
+test('TC148: List Name: an unknown exact name returns no records and reset recovers', async ({ page }) => {
   const lists = new GermplasmListsPage(page);
   await expect(lists.firstListLink).toBeVisible();
   const name = (await lists.firstListLink.innerText()).trim();
@@ -31,7 +31,7 @@ test('List Name: an unknown exact name returns no records and reset recovers', a
   await expect(lists.listRow(name)).toBeVisible();
 });
 
-test('List Name: Starts with, Ends with and Contains match an existing list', async ({ page }) => {
+test('TC149: List Name: Starts with, Ends with and Contains match an existing list', async ({ page }) => {
   const lists = new GermplasmListsPage(page);
   const name = (await lists.firstListLink.innerText()).trim();
   expect(name).not.toBe('');
@@ -50,7 +50,7 @@ test('List Name: Starts with, Ends with and Contains match an existing list', as
   }
 });
 
-test('Parent Folder: apply a known folder value and reset', async ({ page }) => {
+test('TC150: Parent Folder: apply a known folder value and reset', async ({ page }) => {
   const lists = new GermplasmListsPage(page);
   const name = (await lists.firstListLink.innerText()).trim();
   const parentFolder = await lists.listColumnValue(name, 'Parent Folder');
@@ -66,7 +66,7 @@ test('Parent Folder: apply a known folder value and reset', async ({ page }) => 
   await expect(lists.listRow(name)).toBeVisible();
 });
 
-test('Browse: no selection prevents confirmation and cancel returns to the list', async ({ page }) => {
+test('TC151: Browse: no selection prevents confirmation and cancel returns to the list', async ({ page }) => {
   const lists = new GermplasmListsPage(page);
   await lists.browse();
   await expect(lists.browseDialog).toBeVisible();
@@ -76,7 +76,7 @@ test('Browse: no selection prevents confirmation and cancel returns to the list'
   await expect(lists.filters.button('List Name')).toBeVisible();
 });
 
-test('Browse: opens and validates each available germplasm list', async ({ page }, testInfo) => {
+test('TC152: Browse: opens and validates each available germplasm list', async ({ page }, testInfo) => {
   const lists = new GermplasmListsPage(page);
   await lists.browse();
   await lists.expandBrowseFolders();
@@ -129,7 +129,7 @@ test('Browse: opens and validates each available germplasm list', async ({ page 
   }
 });
 
-test('Search by: every optional filter can be opened and reset', async ({ page }) => {
+test('TC153: Search by: every optional filter can be opened and reset', async ({ page }) => {
   test.setTimeout(300_000);
   const lists = new GermplasmListsPage(page);
   const options = (await page.getByRole('combobox', { name: 'Search by' }).locator('option').allTextContents())

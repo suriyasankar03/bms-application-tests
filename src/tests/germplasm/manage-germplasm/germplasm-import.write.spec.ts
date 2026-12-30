@@ -3,51 +3,18 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import ExcelJS from 'exceljs';
-import { type Page, type Response } from '@playwright/test';
+import { type Page } from '@playwright/test';
 import { GermplasmActionsPage } from '../../../pages/germplasm-actions-page';
 import { GermplasmManagerPage } from '../../../pages/germplasm-manager-page';
 import { environment } from '../../../support/constants/settings';
 import { expect, test } from '../../../support/authenticated-test';
-
-type GermplasmRecord = {
-  gid: string | number;
-  names: string;
-  germplasmUUID?: string;
-  reference?: string | null;
-  methodName?: string;
-  locationAbbr?: string;
-  lotCount?: number;
-};
+import { germplasmSearchRecords, waitForGermplasmSearch } from '../../../util/test-utils';
 
 type InventoryLotOptions = {
   stockIdPrefix: string;
   amount?: number;
   confirmTransaction: boolean;
 };
-
-function isGermplasmRecord(value: unknown): value is GermplasmRecord {
-  return !!value && typeof value === 'object' &&
-    'gid' in value && (typeof value.gid === 'string' || typeof value.gid === 'number') &&
-    'names' in value && typeof value.names === 'string';
-}
-
-function waitForSearch(page: Page) {
-  return page.waitForResponse(response =>
-    new URL(response.url()).pathname.endsWith('/germplasm/search') &&
-    response.request().method() === 'GET'
-  );
-}
-
-async function searchRecords(response: Response) {
-  if (!response.ok()) {
-    throw new Error(`The Germplasm Search API returned HTTP ${response.status()}.`);
-  }
-  const body: unknown = await response.json();
-  if (!Array.isArray(body) || !body.every(isGermplasmRecord)) {
-    throw new Error('The Germplasm Search API response did not contain valid records.');
-  }
-  return body;
-}
 
 async function createWorkbookFromTemplate(
   actions: GermplasmActionsPage,
@@ -187,9 +154,9 @@ async function submitWorkbook(
 async function searchByName(page: Page, name: string) {
   const manager = new GermplasmManagerPage(page);
   await manager.filters.reset();
-  const response = waitForSearch(page);
+  const response = waitForGermplasmSearch(page);
   await manager.filters.exactMatch('Name', name);
-  const records = await searchRecords(await response);
+  const records = await germplasmSearchRecords(await response);
   return { manager, records };
 }
 
@@ -214,7 +181,7 @@ async function deleteDisposableRecord(page: Page, gid: string) {
 }
 
 for (const includeInventoryLot of [false, true] as const) {
-test(`TC023 TC024: import ${includeInventoryLot ? 'with' : 'without'} inventory lot details and verify saved values`, async ({ page }) => {
+test(`TC023: import ${includeInventoryLot ? 'with' : 'without'} inventory lot details and verify saved values`, async ({ page }) => {
   test.skip(environment !== 'dev', 'Disposable Germplasm imports are restricted to the dev environment.');
   test.skip(true, 'The Dev import Save/Confirm sequence has not yet produced a verifiable saved record; keep both write variants disabled.');
   test.setTimeout(360_000);

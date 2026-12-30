@@ -4,7 +4,15 @@ This is a work in progress, not an inventory of every field. The initial
 inspection used BMS 33.0 in the selected development program. Behavior and
 available data can differ by program and permissions. Automated scenarios are
 organized by feature under `src/tests/germplasm`, `src/tests/lists`,
-`src/tests/inventory` and `src/tests/studies`.
+`src/tests/inventory`, `src/tests/studies` and `src/tests/crop-administration`.
+
+## Out of scope
+
+Per the user, these flows are not in scope: Study (Single-Site Analysis and
+Multi-Site Analysis), Queries (Graphical, Head to Head, Multi-Trait) and
+Genotyping (High Density). Rows below for them are historical observations only
+and are not pending work. Update this section and the
+`bms-application` skill together when scope changes.
 
 ## Progress summary
 
@@ -23,7 +31,9 @@ No full-suite pass is claimed.
 | Import Datasets | Initial file-upload screen inspected. | Valid and invalid files and upload workflow; empty submission encountered a CSP violation. No automated cases yet. |
 | Manage Samples Lists | Access restriction observed. | Inspection and automation blocked by HTTP 403 for the current account. |
 | Multi-Site Analysis; Graphical, Head to Head and Multi-Trait Queries; High Density | None. | Inspect accessible flows and automate positive and negative cases. |
-| Manage Ontologies; Manage Crop Settings; Manage Program Settings | None. | Inspect accessible flows and automate positive and negative cases. |
+| Manage Ontologies | TC001-TC007 on Variables, Properties, Methods and Scales (tabs, filter collapse, default filters, reset all, remove filter, records per page, sort and clear sort) passed in a final full run; TC008 create passed per tab in separate targeted runs. | None. | Edit and delete flows; created `AUTO_*` records are not cleaned up. |
+| Manage Crop Settings | TC012 on Locations, Breeding Methods, Germplasm Name Types and Parameters (tabs, filters, reset, remove filter, items per page, sort and clear sort, New dialog open and cancel) passed in targeted runs. | None. | Create, edit and delete flows; Parameters value editing. |
+| Manage Program Settings | None. | Inspect accessible flows and automate positive and negative cases. |
 | BrAPI sync | Empty-source Next attempted during inspection. | Determine expected validation and investigate HTTP 403; connection and sync remain untested. |
 
 Across modules, test every encountered comma-separated field with multiple
@@ -33,6 +43,25 @@ available option can be added, opened and reset, but do not claim data-level
 validation for every option.
 Create/delete tests remain pending and require isolated fixtures, guardrails
 and verified cleanup.
+
+### Crop Administration test cases
+
+Specs live in `src/tests/crop-administration/`. Run them with
+`npm run test:dev -- src/tests/crop-administration`; the create spec
+(`*.write.spec.ts`) runs only in the `write` project (`npm run test:write`).
+
+| ID | Module / tab | Scenario | Spec |
+|---|---|---|---|
+| TC001 | Manage Ontologies | Variables, Properties, Methods and Scales tabs exist | `manage-ontologies/manage-ontologies.spec.ts` |
+| TC002 | Ontologies, each tab | Filter table collapses and expands | same |
+| TC003 | Ontologies, each tab | Default filters on landing | same |
+| TC004 | Ontologies, each tab | Reset all filters | same |
+| TC005 | Ontologies, each tab | Remove added filter (cross button) | same |
+| TC006 | Ontologies, each tab | Records per page | same |
+| TC007 | Ontologies, each tab | Column sort and Clear sort | same |
+| TC008 | Ontologies, each tab | Create new record | `manage-ontologies/manage-ontologies.write.spec.ts` |
+| TC009-TC011 | Properties, Methods, Scales | TC002-TC008 repeated per tab | covered by the per-tab loops above |
+| TC012 | Manage Crop Settings | Tabs; per tab filter table, default filter, reset, remove filter, items per page, sort and Clear sort, New dialog; Name Types column filter; Parameters table | `manage-crop-settings/manage-crop-settings.spec.ts` |
 
 ### Validation and known instability
 
@@ -311,6 +340,30 @@ Entry-filter scenarios select a list with at least two entries from the first
 search page; the multi-GID case also requires two distinct GIDs on that list's
 first page.
 
+### Planned list workflow cases (SharePoint workbook)
+
+Source: `BMS_v33_Manage_Germplasm_Lists_Test_Cases.xlsx` (41 cases, all
+"Not Run" in the workbook). They are registered as `test.fixme` placeholders in
+`src/tests/lists/manage-germplasm-lists/germplasm-list-workflows.spec.ts`, with
+the workbook steps and expected results as annotations. No selectors or
+assertions are implemented, and none of this behavior is verified. Most cases
+write data and need isolated fixtures and the dev-only write guard.
+
+| Workflow | Cases | Type | Status |
+|---|---|---|---|
+| Import List & Update | 4 | Write (import) | Planned |
+| Reorder Entries | 3 | Write | Planned |
+| Remove Entries | 4 | Write | Planned |
+| Add Entries | 4 | Write | Planned |
+| Add to Another List | 4 | Write | Planned |
+| Delete List | 4 | Write (delete) | Planned |
+| Clone List | 4 | Write | Planned |
+| Move to Folder | 4 | Write | Planned |
+| Export Data & Labels | 5 | Read-only export | Planned; automate first |
+| Coefficient of Parentage | 5 | Read-only calculation | Planned; needs known reference pedigrees |
+
+Case IDs repeat per workflow, so titles are prefixed with the workflow name.
+
 ## Manage Inventory
 
 | Field | Positive case | Negative case | Automated |
@@ -346,6 +399,29 @@ Match and Contains; only Exact Match result behavior is covered. Search by
 offers Study Type, Locked, Created By, Date, Parent Folder, Objective, Study
 Settings, Environment Details and Environment Conditions. Their data
 validation, the study browser's selections and study details remain pending.
+
+### Planned study management cases (SharePoint workbook)
+
+Source: `BMS_v33_Study_Management_Test_Cases.xlsx` (41 cases, all "Not Run"
+in the workbook). They are registered as `test.fixme` placeholders in
+`src/tests/studies/manage-studies/study-lifecycle.spec.ts`, with steps and
+expected results as annotations. Nothing is implemented or verified. Case IDs
+include one `BMS-ST-005` and otherwise `TC_001`-`TC_041`.
+
+| Area | Cases | Notes |
+|---|---|---|
+| Create study (required fields, duplicate name, cancel) | TC_001-TC_005 | Write; needs dev guard and cleanup |
+| Planning settings, locked study | TC_005-TC_007 | Locked-study fixture required |
+| Data collection and observation setup | TC_008-TC_010 | Needs study with variables and plots |
+| Lock, close, delete lifecycle | TC_011-TC_020 | Write; role and permission fixtures |
+| Germplasm entries | TC_021-TC_024 | Write |
+| Factors and levels | TC_025-TC_028 | Write |
+| Environments | TC_029-TC_032 | Write |
+| Design and plot generation | TC_033-TC_036 | Write |
+| Observation entry and export | TC_037-TC_041 | Write plus export check |
+
+Single-Site and Multi-Site Analysis remain out of scope; none of these cases
+should be extended into them.
 
 ## Single-Site Analysis
 
@@ -385,6 +461,43 @@ The BrAPI source screen showed a BrAPI Base URL field. Clicking Next without
 a source returned a generic server error with HTTP 403 in this environment;
 the intended validation and a working source have not been established. No
 connection or synchronization was attempted.
+
+## Manage Program Settings (Program Administration)
+
+Source: user-supplied test cases TC001–TC006. Automated in
+`src/tests/program/program-settings/program-settings.spec.ts` (IDs `PROG-ADMIN-TC001`–`TC006`).
+Status: **written, not yet run**; selectors are unverified guesses.
+
+| ID | Tab | Scenario | Expected | Automation |
+|---|---|---|---|---|
+| TC001 | Basic details | Default tab holds current program info; fields editable and updates persist | Lands on Basic details with current values | Partial: asserts Crop is populated; edit/save not covered |
+| TC002 | Basic details | Delete + confirm removes program | Program gone from programs API and UI | `test.fixme`: destructive, needs isolated fixture and authorization |
+| TC003 | Members | Members with program access are listed | Members visible | Asserts heading and a row |
+| TC004 | Members | Show all available users | All available users visible | Asserts a row after the click |
+| TC005 | Locations | Favourite locations by default; expand/collapse, filters, reset all, clear filter, sort | Table behaves like other filter tables | Partial: asserts rows only; filter/sort flows not covered |
+| TC006 | Breeding Methods | Same checks as Locations | Same as TC005 | Partial: asserts rows only |
+
+Open items: confirm real selectors, define TC005/TC006 filter and sort
+assertions, and provide a disposable program for TC002.
+
+## Top links: Add Program, Site Admin, My Program, Fieldmap Manager
+
+Source: user-supplied cases (the untitled Fieldmap search row is numbered
+TC007 here, shifting the remaining Fieldmap cases). Automated in
+`src/tests/navigation/top-links/top-links.spec.ts` (`TOPLINKS-TC001`–`TC009`).
+Status: **written, not yet run**; selectors are unverified guesses.
+
+| ID | Scenario | Automation |
+|---|---|---|
+| TC001 | Add a Program (DBS & DSS, then other locations) shows in list and programs API | `test.fixme`: write, needs authorization |
+| TC002 | Site Admin filter table expands/collapses | Toggle clicked twice; no state assertion yet |
+| TC003 | Add User with roles/status | `test.fixme`: write |
+| TC004 | Create Role with permissions | `test.fixme`: write |
+| TC005 | Edit Role | `test.fixme`: write |
+| TC006 | My Program lands on program home with studies | Asserts a row |
+| TC007 | Fieldmap Manager location search | Asserts a result row |
+| TC008 | Add field prompts to pin location on map | `test.fixme`: write |
+| TC009 | Study instances and pending instances visible | Asserts "pending" text |
 
 ## Test-by-test coverage audit
 

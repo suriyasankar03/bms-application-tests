@@ -61,7 +61,9 @@ function isHomeTool(value: unknown): value is HomeTool {
 export class HomePage {
   constructor(private readonly page: Page) {}
 
-  async selectProgram(): Promise<HomeSelection> {
+  async selectProgram(target: { crop?: string; program?: string } = {}): Promise<HomeSelection> {
+    const requestedCrop = target.crop ?? testCrop;
+    const requestedProgram = target.program ?? testProgram;
     const cropResponse = captureApiResponse(this.page, pathname => pathname === '/bmsapi/crop/list');
     const programsResponse = captureApiResponse(this.page, pathname => pathname === '/bmsapi/programs');
     const lastProgramResponse = captureApiResponse(this.page, pathname => pathname === '/bmsapi/my-program-usage/last');
@@ -84,17 +86,17 @@ export class HomePage {
 
     const cropNames = cropData.filter((crop): crop is string => typeof crop === 'string');
     const programs = programsData.filter(isHomeProgram);
-    const cropName = testCrop ?? lastProgramData.crop;
+    const cropName = requestedCrop ?? lastProgramData.crop;
     const programsForCrop = programs.filter(program => program.crop === cropName);
-    const program = testProgram
-      ? programsForCrop.find(candidate => candidate.name === testProgram)
+    const program = requestedProgram
+      ? programsForCrop.find(candidate => candidate.name === requestedProgram)
       : programsForCrop.find(candidate => candidate.name === lastProgramData.name) ?? programsForCrop[0];
 
     if (!cropNames.includes(cropName)) {
       throw new Error(`Crop "${cropName}" from the Home API response is not present in the crop list response.`);
     }
     if (!program) {
-      throw new Error(`No program in the programs API response matches crop "${cropName}"${testProgram ? ` and name "${testProgram}"` : ''}.`);
+      throw new Error(`No program in the programs API response matches crop "${cropName}"${requestedProgram ? ` and name "${requestedProgram}"` : ''}.`);
     }
 
     await this.page.locator('#cropDropdown input').click();
